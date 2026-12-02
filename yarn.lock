@@ -2339,6 +2339,11 @@ jiti@^2.6.1:
   resolved "https://mirrors.cloud.tencent.com/npm/jiti/-/jiti-2.6.1.tgz"
   integrity sha512-ekilCSN1jwRvIbgeg/57YFh8qQDNbwDb9xT/qu2DAHbFFZUicIl4ygVaAvzveMhMVr3LnpSKTNnwt8PoOfmKhQ==
 
+js-audio-recorder@^1.0.7:
+  version "1.0.7"
+  resolved "https://registry.npmmirror.com/js-audio-recorder/-/js-audio-recorder-1.0.7.tgz#01501cb9eb143d57994b42bd5ae97974fda18908"
+  integrity sha512-JiDODCElVHGrFyjGYwYyNi7zCbKk9va9C77w+zCPMmi4C6ix7zsX2h3ddHugmo4dOTOTCym9++b/wVW9nC0IaA==
+
 js-beautify@^1.14.9:
   version "1.15.4"
   resolved "https://mirrors.cloud.tencent.com/npm/js-beautify/-/js-beautify-1.15.4.tgz"

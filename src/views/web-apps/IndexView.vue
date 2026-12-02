@@ -18,6 +18,7 @@ import {
   useGetConversationMessagesWithPage,
   useUpdateConversationIsPinned,
 } from '@/hooks/use-conversation'
+import { useAudioToText } from '@/hooks/use-audio'
 import UpdateNameModal from './components/UpdateNameModal.vue'
 import HumanMessage from '@/components/HumanMessage.vue'
 import AiMessage from '@/components/AiMessage.vue'
@@ -25,6 +26,7 @@ import { useGenerateSuggestedQuestions } from '@/hooks/use-ai'
 import { QueueEvent } from '@/config'
 import { deleteMessage as apiDeleteMessage } from '@/services/conversation'
 import { uploadImage } from '@/services/upload-file.ts'
+import AudioRecorder from 'js-audio-recorder'
 
 // 1.定义页面所需数据
 const route = useRoute()
@@ -36,6 +38,9 @@ const query = ref('')
 const image_urls = ref<string[]>([])
 const fileInput = ref<any>(null)
 const uploadFileLoading = ref(false)
+const isRecording = ref(false) // 是否正在录音
+const audioBlob = ref<any>(null) // 录音后音频的blob
+let recorder: any = null // RecordRTC实例
 const message_id = ref('') //当前提问的消息id
 const task_id = ref('')
 const scroller = ref<any>(null)
@@ -60,6 +65,13 @@ const can_image_input = computed(() => {
   }
   return false
 })
+const can_speech_to_text = computed(() => {
+  if (web_app.value) {
+    return web_app.value?.app_config?.speech_to_text?.enable
+  }
+  return false
+})
+const { loading: audioToTextLoading, text, handleAudioToText } = useAudioToText()
 // 2.定义会话计算属性，动态展示当前选中会话
 const conversation = computed(() => {
   // 2.1 判断是否选中新会话，如果是则直接返回新会话数据
@@ -236,6 +248,7 @@ const handleSubmit = async () => {
     id: '',
     conversation_id: '',
     query: query.value,
+    image_urls: image_urls.value,
     answer: '',
     total_token_count: 0,
     latency: 0,
@@ -246,13 +259,16 @@ const handleSubmit = async () => {
   // 11.5 初始化推理过程数据，并清空输入数据
   let position = 0
   const humanQuery = query.value
+  const humanImageUrls = image_urls.value
   query.value = ''
+  image_urls.value = []
 
   // 11.6 调用hooks发起请求
   const req = {
     conversation_id:
       selectedConversation.value === 'new_conversation' ? '' : selectedConversation.value,
     query: humanQuery,
+    image_urls: humanImageUrls,
   }
   await handleWebAppChat(String(route.params?.token), req, (event_response) => {
     // 11.7 提取流式事件响应数据以及事件名称
@@ -430,7 +446,43 @@ const handleFileChange = async (event: Event) => {
   }
 }
 
-// 15.监听选择会话变化
+// 16.开始录音处理器
+const handleStartRecord = async () => {
+  // 10.1 创建AudioRecorder
+  recorder = new AudioRecorder()
+
+  // 10.2 开始录音并记录录音状态
+  try {
+    isRecording.value = true
+    await recorder.start()
+    Message.success('开始录音')
+  } catch (error: any) {
+    Message.error(`录音失败: ${error}`)
+    isRecording.value = false
+  }
+}
+
+// 17.停止录音处理器
+const handleStopRecord = async () => {
+  if (recorder) {
+    try {
+      // 11.1 等待录音停止并获取录音数据
+      await recorder.stop()
+      audioBlob.value = recorder.getWAVBlob()
+
+      // 11.2 调用语音转文本处理器并将文本填充到query中
+      await handleAudioToText(audioBlob.value)
+      Message.success('语音转文本成功')
+      query.value = text.value
+    } catch (error: any) {
+      Message.error(`录音失败: ${error}`)
+    } finally {
+      isRecording.value = false // 标记为停止录音
+    }
+  }
+}
+
+// 18.监听选择会话变化
 watch(
   () => selectedConversation.value,
   async (newValue) => {
@@ -602,7 +654,7 @@ onMounted(async () => {
       <!-- 底部对话消息列表 -->
       <div
         v-if="messages.length > 0"
-        class="flex flex-col px-6 w-[600px] mx-auto h-[calc(100vh-170px)]"
+        :class="`flex flex-col px-6 w-[600px] mx-auto ${image_urls.length > 0 ? 'h-[calc(100vh-220px)]' : 'h-[calc(100vh-170px)]'}`"
       >
         <dynamic-scroller
           ref="scroller"
@@ -630,7 +682,11 @@ onMounted(async () => {
                     删除
                   </a-button>
                 </div>
-                <human-message :query="item.query" :account="accountStore.account" />
+                <human-message
+                  :query="item.query"
+                  :image_urls="item.image_urls"
+                  :account="accountStore.account"
+                />
                 <ai-message
                   :agent_thoughts="item.agent_thoughts"
                   :answer="item.answer"
@@ -659,7 +715,7 @@ onMounted(async () => {
       <!-- 对话列表为空时展示的对话开场白 -->
       <div
         v-else
-        class="flex flex-col p-6 gap-2 items-center justify-center w-[600px] mx-auto h-[calc(100%-170px)] min-h-[calc(100vh-170px)]"
+        :class="`flex flex-col p-6 gap-2 items-center justify-center w-[600px] mx-auto ${image_urls.length > 0 ? 'h-[calc(100%-220px)] min-h-[calc(100vh-220px)]' : 'h-[calc(100%-170px)] min-h-[calc(100vh-170px)]'}`"
       >
         <!-- 应用图标与名称 -->
         <div class="flex flex-col items-center gap-2">
@@ -739,6 +795,36 @@ onMounted(async () => {
                   <icon-plus />
                 </template>
               </a-button>
+              <!-- 语音转文本加载按钮 -->
+              <template v-if="!can_speech_to_text"></template>
+              <template v-else-if="audioToTextLoading">
+                <a-button size="mini" type="text" shape="circle">
+                  <template #icon>
+                    <icon-loading />
+                  </template>
+                </a-button>
+              </template>
+              <template v-else>
+                <!-- 开始音频录制按钮 -->
+                <a-button
+                  v-if="!isRecording"
+                  size="mini"
+                  type="text"
+                  shape="circle"
+                  class="!text-gray-700"
+                  @click="handleStartRecord"
+                >
+                  <template #icon>
+                    <icon-voice />
+                  </template>
+                </a-button>
+                <!-- 结束音频录制按钮 -->
+                <a-button v-else size="mini" type="text" shape="circle" @click="handleStopRecord">
+                  <template #icon>
+                    <icon-pause />
+                  </template>
+                </a-button>
+              </template>
               <a-button
                 :loading="webAppChatLoading"
                 type="text"

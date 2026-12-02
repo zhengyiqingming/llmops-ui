@@ -10,6 +10,7 @@ import {
   useStopAssistantAgentChat,
 } from '@/hooks/use-assistant-agent'
 import { useGenerateSuggestedQuestions } from '@/hooks/use-ai'
+import { useAudioToText } from '@/hooks/use-audio'
 import { useAccountStore } from '@/stores/account'
 import AssistantAgentBackground from '@/assets/images/assistant-agent-background.png'
 import { Message } from '@arco-design/web-vue'
@@ -17,12 +18,16 @@ import { QueueEvent } from '@/config'
 import HumanMessage from '@/components/HumanMessage.vue'
 import AiMessage from '@/components/AiMessage.vue'
 import { uploadImage } from '@/services/upload-file.ts'
+import AudioRecorder from 'js-audio-recorder'
 
 // 1.定义页面所需数据
 const query = ref('')
 const image_urls = ref<string[]>([])
 const fileInput = ref<any>(null)
 const uploadFileLoading = ref(false)
+const isRecording = ref(false) // 是否正在录音
+const audioBlob = ref<any>(null) // 录音后音频的blob
+let recorder: any = null // RecordRTC实例
 const task_id = ref('')
 const message_id = ref('')
 const scroller = ref<any>(null)
@@ -44,6 +49,7 @@ const {
   loading: deleteAssistantAgentConversationLoading,
   handleDeleteAssistantAgentConversation, //
 } = useDeleteAssistantAgentConversation()
+const { loading: audioToTextLoading, text, handleAudioToText } = useAudioToText()
 
 // 2.定义保存滚动高度函数
 const saveScrollHeight = () => {
@@ -241,6 +247,41 @@ const handleFileChange = async (event: Event) => {
   }
 }
 
+// 10.开始录音处理器
+const handleStartRecord = async () => {
+  // 10.1 创建AudioRecorder
+  recorder = new AudioRecorder()
+
+  // 10.2 开始录音并记录录音状态
+  try {
+    isRecording.value = true
+    await recorder.start()
+    Message.success('开始录音')
+  } catch (error: any) {
+    Message.error(`录音失败: ${error}`)
+    isRecording.value = false
+  }
+}
+
+// 11.停止录音处理器
+const handleStopRecord = async () => {
+  if (recorder) {
+    try {
+      // 11.1 等待录音停止并获取录音数据
+      await recorder.stop()
+      audioBlob.value = recorder.getWAVBlob()
+
+      // 11.2 调用语音转文本处理器并将文本填充到query中
+      await handleAudioToText(audioBlob.value)
+      query.value = text.value
+    } catch (error: any) {
+      Message.error(`录音失败: ${error}`)
+    } finally {
+      isRecording.value = false // 标记为停止录音
+    }
+  }
+}
+
 // 12.页面DOM加载完毕时初始化数据
 onMounted(async () => {
   await loadAssistantAgentMessages(true)
@@ -275,7 +316,11 @@ onMounted(async () => {
           <template v-slot="{ item, active }">
             <dynamic-scroller-item :item="item" :active="active" :data-index="item.id">
               <div class="flex flex-col gap-6 py-6">
-                <human-message :query="item.query" :account="accountStore.account" />
+                <human-message
+                  :query="item.query"
+                  :image_urls="item.image_urls"
+                  :account="accountStore.account"
+                />
                 <ai-message
                   :agent_thoughts="item.agent_thoughts"
                   :answer="item.answer"
@@ -447,6 +492,35 @@ onMounted(async () => {
                   <icon-plus />
                 </template>
               </a-button>
+              <!-- 语音转文本加载按钮 -->
+              <template v-if="audioToTextLoading">
+                <a-button size="mini" type="text" shape="circle">
+                  <template #icon>
+                    <icon-loading />
+                  </template>
+                </a-button>
+              </template>
+              <template v-else>
+                <!-- 开始音频录制按钮 -->
+                <a-button
+                  v-if="!isRecording"
+                  size="mini"
+                  type="text"
+                  shape="circle"
+                  class="!text-gray-700"
+                  @click="handleStartRecord"
+                >
+                  <template #icon>
+                    <icon-voice />
+                  </template>
+                </a-button>
+                <!-- 结束音频录制按钮 -->
+                <a-button v-else size="mini" type="text" shape="circle" @click="handleStopRecord">
+                  <template #icon>
+                    <icon-pause />
+                  </template>
+                </a-button>
+              </template>
               <a-button
                 :loading="assistantAgentChatLoading"
                 size="mini"
