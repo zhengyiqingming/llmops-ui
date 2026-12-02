@@ -26,7 +26,7 @@ const { handleUpdateDraftAppConfig } = useUpdateDraftAppConfig()
       <template #extra>
         <a-dropdown
           @select="
-            async (value) => {
+            async (value: any) => {
               if (Boolean(value) !== props.speech_to_text?.enable) {
                 emits('update:speech_to_text', { enable: Boolean(value) })
                 await handleUpdateDraftAppConfig(props.app_id, {
@@ -46,9 +46,7 @@ const { handleUpdateDraftAppConfig } = useUpdateDraftAppConfig()
           </template>
         </a-dropdown>
       </template>
-      <div class="text-xs text-gray-500 leading-[22px]">
-        启用后，您可以使用语音输入。
-      </div>
+      <div class="text-xs text-gray-500 leading-[22px]">启用后，您可以使用语音输入。</div>
     </a-collapse-item>
   </div>
 </template>

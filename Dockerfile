@@ -1,5 +1,5 @@
 # 使用官方Node.js镜像作为基础镜像//我们可以把 Docker 镜像想象成一台完全独立、隔离的微型电脑。整个 Dockerfile 里的所有 RUN、COPY、WORKDIR 操作，全都是在这台“微型电脑”的硬盘里进行的。
-FROM node:20 as builder
+FROM node:20 AS builder
 
 # 设置工作目录,创建的目录是在“正在构建的 Docker 镜像（容器）内部”的，完全不会在宿主机（你的 Ubuntu 虚拟机）上创建任何文件夹
 WORKDIR /app/web
@@ -24,7 +24,7 @@ RUN yarn build
 #Docker 镜像的生成规则：只有最后一个阶段是“终点”
 #这是 Docker 构建的底层逻辑：一个 Dockerfile 构建出来的最终镜像，永远只基于最后一个 FROM 指令所代表的阶段。
 #即使你给第一阶段起了名字叫 as builder，它本质上只是一个“中间产物（Intermediate Container）”。Docker 引擎在构建完毕时，只会把最后一个阶段（as production）的文件系统层打包成最终的镜像。
-FROM nginx:alpine as production
+FROM nginx:alpine AS production
 #去第一阶段的容器（builder）里，把它刚刚自己通过 yarn build 生成的那个 dist 文件夹，拷贝到我现在这个 Nginx 容器的 /usr/share/nginx/html 目录下。
 COPY --from=builder /app/web/dist /usr/share/nginx/html
 COPY --from=builder /app/web/docker/nginx/nginx.conf /etc/nginx/conf.d/default.conf
