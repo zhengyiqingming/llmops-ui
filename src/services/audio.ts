@@ -12,3 +12,11 @@ export const audioToText = (file: Blob) => {
     data: formData,
   })
 }
+
+// 消息转语音服务接口
+export const messageToAudio = (
+  message_id: string,
+  onData: (event_response: Record<string, any>) => void,
+) => {
+  return ssePost(`/audio/message-to-audio`, { body: { message_id } }, onData)
+}

@@ -18,7 +18,7 @@ import {
   useGetConversationMessagesWithPage,
   useUpdateConversationIsPinned,
 } from '@/hooks/use-conversation'
-import { useAudioToText } from '@/hooks/use-audio'
+import { useAudioPlayer, useAudioToText } from '@/hooks/use-audio'
 import UpdateNameModal from './components/UpdateNameModal.vue'
 import HumanMessage from '@/components/HumanMessage.vue'
 import AiMessage from '@/components/AiMessage.vue'
@@ -72,6 +72,7 @@ const can_speech_to_text = computed(() => {
   return false
 })
 const { loading: audioToTextLoading, text, handleAudioToText } = useAudioToText()
+const { startAudioStream, stopAudioStream } = useAudioPlayer()
 // 2.定义会话计算属性，动态展示当前选中会话
 const conversation = computed(() => {
   // 2.1 判断是否选中新会话，如果是则直接返回新会话数据
@@ -241,6 +242,7 @@ const handleSubmit = async () => {
   suggested_questions.value = []
   message_id.value = ''
   task_id.value = ''
+  stopAudioStream()
   const selectedConversationTmp = cloneDeep(selectedConversation.value)
 
   // 11.4 往消息列表中添加基础人类消息
@@ -382,6 +384,15 @@ const handleSubmit = async () => {
           scroller.value.scrollToBottom()
         }
       }, 100)
+    }
+
+    // 11.19 判断是否自动播放
+    if (
+      web_app.value?.app_config?.text_to_speech.enable &&
+      web_app.value?.app_config?.text_to_speech.auto_play &&
+      message_id.value
+    ) {
+      startAudioStream(message_id.value)
     }
   }
 }
@@ -688,6 +699,8 @@ onMounted(async () => {
                   :account="accountStore.account"
                 />
                 <ai-message
+                  :message_id="item.id"
+                  :enable_text_to_speech="web_app?.app_config?.text_to_speech?.enable"
                   :agent_thoughts="item.agent_thoughts"
                   :answer="item.answer"
                   :app="{ name: web_app.name, icon: web_app.icon }"

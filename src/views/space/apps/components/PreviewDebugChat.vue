@@ -10,6 +10,7 @@ import {
   useGetDebugConversationMessagesWithPage,
   useStopDebugChat,
 } from '@/hooks/use-app'
+import { useAudioPlayer, useAudioToText } from '@/hooks/use-audio'
 import { useAudioToText } from '@/hooks/use-audio'
 import { useAccountStore } from '@/stores/account'
 import HumanMessage from '@/components/HumanMessage.vue'
@@ -41,6 +42,17 @@ const props = defineProps({
   },
   opening_statement: { type: String, default: '', required: true },
   opening_questions: { type: Array as PropType<string[]>, default: () => [], required: true },
+  text_to_speech: {
+    type: Object,
+    default: () => {
+      return {
+        enable: false,
+        auto_play: false,
+        voice: 'stella',
+      }
+    },
+    required: false,
+  },
 })
 const query = ref('')
 const image_urls = ref<string[]>([])
@@ -66,6 +78,7 @@ const { loading: debugChatLoading, handleDebugChat } = useDebugChat()
 const { loading: stopDebugChatLoading, handleStopDebugChat } = useStopDebugChat()
 const { suggested_questions, handleGenerateSuggestedQuestions } = useGenerateSuggestedQuestions()
 const { loading: audioToTextLoading, text, handleAudioToText } = useAudioToText()
+const { startAudioStream, stopAudioStream } = useAudioPlayer()
 
 // 2.定义保存滚动高度函数
 const saveScrollHeight = () => {
@@ -105,6 +118,7 @@ const handleSubmit = async () => {
   suggested_questions.value = []
   message_id.value = ''
   task_id.value = ''
+  stopAudioStream()
 
   // 5.4 往消息列表中添加基础人类消息，往头部添加，使用unshift
   messages.value.unshift({
@@ -210,6 +224,11 @@ const handleSubmit = async () => {
     await handleGenerateSuggestedQuestions(message_id.value)
     //生成完建议问题之后，会延迟等一会再去滚动到底部
     setTimeout(() => scroller.value && scroller.value.scrollToBottom(), 100)
+  }
+
+  // 5.18 检测是否自动播放，如果是则调用hooks播放音频
+  if (props.text_to_speech.enable && props.text_to_speech.auto_play && message_id.value) {
+    startAudioStream(message_id.value)
   }
 }
 
@@ -335,6 +354,8 @@ onMounted(async () => {
                 :account="accountStore.account"
               />
               <ai-message
+                :message_id="item.id"
+                :enable_text_to_speech="props.text_to_speech.enable"
                 :agent_thoughts="item.agent_thoughts"
                 :answer="item.answer"
                 :app="props.app"
