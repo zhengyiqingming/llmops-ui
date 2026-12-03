@@ -11,7 +11,6 @@ import {
   useStopDebugChat,
 } from '@/hooks/use-app'
 import { useAudioPlayer, useAudioToText } from '@/hooks/use-audio'
-import { useAudioToText } from '@/hooks/use-audio'
 import { useAccountStore } from '@/stores/account'
 import HumanMessage from '@/components/HumanMessage.vue'
 import AiMessage from '@/components/AiMessage.vue'
