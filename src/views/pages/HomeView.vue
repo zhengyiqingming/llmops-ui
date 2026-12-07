@@ -315,7 +315,7 @@ onMounted(async () => {
         >
           <template v-slot="{ item, active }">
             <dynamic-scroller-item :item="item" :active="active" :data-index="item.id">
-              <div class="flex flex-col gap-6 py-6">
+              <div class="flex flex-col gap-6 py-6 group">
                 <human-message
                   :query="item.query"
                   :image_urls="item.image_urls"

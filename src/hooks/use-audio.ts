@@ -42,130 +42,112 @@ export const useMessageToAudio = () => {
   return { loading, handleMessageToAudio }
 }
 
+const isPlaying = ref(false)
+const isAudioLoaded = ref(false)
+const audioContext = ref<AudioContext | null>(null)
+let nextPlayTime = 0 // 记录下一块音频的播放时间
+let audioQueue: AudioBufferSourceNode[] = []
 export const useAudioPlayer = () => {
-  // 1.定义hooks所需数据
-  const audioContext = ref<AudioContext>() // 音频上下文
-  const mediaSource = ref<MediaSource>() // 媒体资源
-  const audioElement = ref<HTMLAudioElement>() // HTML音频元素
-  const sourceBuffer = ref<SourceBuffer>() // 资源缓冲
-  const isAudioLoaded = ref(false) // 是否加载音频完毕
-  const isPlaying = ref(false) // 是否正在播放
-  const { loading: textToAudioLoading, handleMessageToAudio } = useMessageToAudio() // 使用消息转音频hook
+  const { loading: textToAudioLoading, handleMessageToAudio } = useMessageToAudio()
 
-  // 2.定义资源打开监听事件
-  const onSourceOpen = () => {
-    sourceBuffer.value = mediaSource.value?.addSourceBuffer('audio/mpeg')
-  }
-
-  // 3.定义添加数据源缓冲处理器
-  const appendSourceBuffer = (base64Data: string) => {
-    try {
-      // 3.1 编码base64数据为二进制数据
-      const binaryString = atob(base64Data)
-      const buffer = new ArrayBuffer(binaryString.length)
-      const uint8Array = new Uint8Array(buffer)
-
-      // 3.2 将编码后的二进制字符串转换为uint8Array
-      for (let i = 0; i < binaryString.length; i++) {
-        uint8Array[i] = binaryString.charCodeAt(i)
-      }
-
-      // 3.3 数据存在并且没在更新更新则插入数据
-      if (sourceBuffer.value && !sourceBuffer.value.updating) {
-        sourceBuffer.value.appendBuffer(uint8Array)
-      } else {
-        // 3.4 如果 sourceBuffer 正在更新，可以尝试稍后插入数据
-        sourceBuffer.value?.addEventListener(
-          'updateend',
-          () => {
-            appendSourceBuffer(base64Data)
-          },
-          { once: true },
-        )
-      }
-    } catch (error) {
-      Message.error(`添加sourceBuffer出错: ${error}`)
+  // 将 base64 转换为 Float32Array (更健壮的写法)
+  const base64ToFloat32Array = (base64: string) => {
+    const binaryString = atob(base64)
+    const len = binaryString.length
+    const bytes = new Uint8Array(len)
+    for (let i = 0; i < len; i++) {
+      bytes[i] = binaryString.charCodeAt(i)
     }
+
+    // 使用 DataView 安全读取 16位 整数
+    const dataView = new DataView(bytes.buffer)
+    // 确保是偶数，防止越界
+    const samples = Math.floor(len / 2)
+    const float32Array = new Float32Array(samples)
+
+    for (let i = 0; i < samples; i++) {
+      // 读取出 16 位有符号整数 (true 代表小端序 Little Endian)
+      const int16 = dataView.getInt16(i * 2, true)
+      // 转换为 -1.0 到 1.0 的浮点数
+      float32Array[i] = int16 / 32768.0
+    }
+
+    return float32Array
   }
 
-  // 4.定义获取音频流数据处理器
-  const fetchAudioStream = async (messageId: string) => {
-    // 4.1 调用audioToMessage hook获取数据
+  // 播放单个 PCM 块
+  const playChunk = (float32Array: Float32Array) => {
+    if (!audioContext.value || !isPlaying.value) return
+
+    // ！！！注意：DeepSeek 的 PCM 采样率通常是 24000Hz 或 16000Hz，如果不匹配声音会变调 ！！！
+    const SAMPLE_RATE = 24000
+    const audioBuffer = audioContext.value.createBuffer(1, float32Array.length, SAMPLE_RATE)
+    audioBuffer.getChannelData(0).set(float32Array)
+
+    const source = audioContext.value.createBufferSource()
+    source.buffer = audioBuffer
+    source.connect(audioContext.value.destination)
+
+    // 计算播放时间，实现无缝拼接
+    const currentTime = audioContext.value.currentTime
+    if (nextPlayTime < currentTime) {
+      nextPlayTime = currentTime
+    }
+
+    source.start(nextPlayTime)
+    nextPlayTime += audioBuffer.duration
+    // 👇 新增：监听当前音频块播放结束
+    source.onended = () => {
+      // 从队列中移除已播放完的 source
+      const index = audioQueue.indexOf(source)
+      if (index > -1) {
+        audioQueue.splice(index, 1)
+      }
+
+      // 如果队列为空了（说明这是最后一块音频），并且当前还是播放状态，就重置状态
+      if (audioQueue.length === 0 && isPlaying.value) {
+        isPlaying.value = false
+        isAudioLoaded.value = false
+      }
+    }
+    audioQueue.push(source)
+  }
+
+  const startAudioStream = async (messageId: string) => {
+    stopAudioStream() // 先停止之前的播放
+
+    // 初始化 Web Audio API
+    audioContext.value = new (window.AudioContext || (window as any).webkitAudioContext)()
+    await audioContext.value.resume() // 需要用户交互才能恢复上下文
+
+    isPlaying.value = true
+    isAudioLoaded.value = false
+    nextPlayTime = 0
+    audioQueue = []
+
     await handleMessageToAudio(messageId, (event_response) => {
-      // 4.2 提取流式事件响应数据以事件名称
       const event = event_response?.event
       const data = event_response?.data
-
-      // 4.3 如果事件为tts_message表示音频流式事件响应
-      if (event === 'tts_message') {
-        appendSourceBuffer(data?.audio)
+      if (event === 'tts_message' && data?.audio) {
+        const float32Array = base64ToFloat32Array(data.audio)
+        playChunk(float32Array)
       }
     })
-  }
-
-  // 5.定义开始播放音频流函数
-  const startAudioStream = (messageId: string) => {
-    // 5.1 如果数据已经加载过且正在播放，则无需重复请求
-    if (isAudioLoaded.value && audioElement.value?.paused === false) {
-      // 5.2 音频已加载并且正在播放，直接播放(重置播放时间为0)
-      if (audioElement.value instanceof HTMLAudioElement) {
-        audioElement.value.currentTime = 0
-        audioElement.value.play().then(() => {
-          isPlaying.value = true
-        })
-      }
-      return
-    }
-
-    // 5.3 如果音频数据尚未加载，则初始化 AudioContext 和 MediaSource
-    audioContext.value = new AudioContext()
-    mediaSource.value = new MediaSource()
-
-    // 5.4 使用 new Audio() 来播放音频流，而不是创建 <audio> 标签
-    audioElement.value = new Audio()
-
-    // 5.5 监听暂停与播放
-    audioElement.value.addEventListener('play', onAudioPlay)
-    audioElement.value.addEventListener('pause', onAudioPause)
-    audioElement.value.addEventListener('ended', onAudioPause)
-
-    // 5.6 为audio添加播放音频URL
-    audioElement.value.src = URL.createObjectURL(mediaSource.value)
-
-    // 5.7 为 mediaSource 添加事件监听
-    mediaSource.value.addEventListener('sourceopen', onSourceOpen, { once: true })
-
-    // 5.8 请求音频流数据
-    fetchAudioStream(messageId)
-
-    // 5.9 标记音频数据已加载并播放音频
     isAudioLoaded.value = true
-    audioElement.value.play().then(() => {
-      isPlaying.value = true
-    })
   }
 
-  // 6.定义停止播放音频流函数
   const stopAudioStream = () => {
-    if (audioElement.value) {
-      // 6.1 停止播放
-      if (audioElement.value instanceof HTMLAudioElement) {
-        audioElement.value.pause()
-        audioElement.value.currentTime = 0
-      }
-
-      isPlaying.value = false
-    }
-  }
-
-  // 7.定义音频开始播放监听处理器
-  const onAudioPlay = () => {
-    isPlaying.value = true
-  }
-
-  // 8.定义音频停止播放监听函数
-  const onAudioPause = () => {
     isPlaying.value = false
+    audioQueue.forEach((source) => {
+      try {
+        source.stop()
+      } catch (e) {}
+    })
+    audioQueue = []
+    if (audioContext.value) {
+      audioContext.value.close()
+      audioContext.value = null
+    }
   }
 
   return {

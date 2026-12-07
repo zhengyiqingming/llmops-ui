@@ -39,7 +39,7 @@ const compiledMarkdown = computed(() => {
 </script>
 
 <template>
-  <div class="flex gap-2">
+  <div class="flex gap-2" group>
     <!-- 左侧图标 -->
     <a-avatar
       v-if="props.app?.icon"
@@ -52,7 +52,7 @@ const compiledMarkdown = computed(() => {
       <icon-apps />
     </a-avatar>
     <!-- 右侧名称与消息 -->
-    <div class="flex-1 flex flex-col items-start gap-2 min-w-0 w-full">
+    <div class="flex-1 flex flex-col items-start gap-2">
       <!-- 应用名称 -->
       <div class="text-gray-700 font-bold">{{ props.app?.name }}</div>
       <!-- 推理步骤 -->
@@ -66,11 +66,11 @@ const compiledMarkdown = computed(() => {
       </div>
       <div
         v-else
-        :class="`${props.message_class} markdown-body border border-gray-200 text-gray-700 px-4 py-3 rounded-2xl break-words w-full overflow-x-auto`"
+        :class="`${props.message_class} markdown-body border border-gray-200 text-gray-700 px-4 py-3 rounded-2xl break-all`"
         v-html="compiledMarkdown"
       ></div>
       <!-- 消息展示与操作 -->
-      <div class="flex items-center justify-between">
+      <div class="w-full flex items-center justify-between">
         <!-- 消息数据额外展示 -->
         <a-space class="text-xs">
           <template #split>

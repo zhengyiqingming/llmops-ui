@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, type PropType, ref } from 'vue'
+import { nextTick, onMounted, onUnmounted, type PropType, ref } from 'vue'
 // @ts-ignore
 import { DynamicScroller, DynamicScrollerItem } from 'vue-virtual-scroller'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
@@ -16,8 +16,8 @@ import HumanMessage from '@/components/HumanMessage.vue'
 import AiMessage from '@/components/AiMessage.vue'
 import { Message } from '@arco-design/web-vue'
 import { QueueEvent } from '@/config'
-import { useGenerateSuggestedQuestions } from '@/hooks/use-ai.ts'
-import { uploadImage } from '@/services/upload-file.ts'
+import { useGenerateSuggestedQuestions } from '@/hooks/use-ai'
+import { uploadImage } from '@/services/upload-file'
 import AudioRecorder from 'js-audio-recorder'
 
 // 1.定义自定义组件所需数据
@@ -307,6 +307,7 @@ const handleStopRecord = async () => {
 
       // 11.2 调用语音转文本处理器并将文本填充到query中
       await handleAudioToText(audioBlob.value)
+      Message.success('语音转文本成功')
       query.value = text.value
     } catch (error: any) {
       Message.error(`录音失败: ${error}`)
@@ -327,6 +328,11 @@ onMounted(async () => {
     }
   })
 })
+
+// 13.页面卸载后停止播放
+onUnmounted(() => {
+  stopAudioStream()
+})
 </script>
 
 <template>
@@ -345,7 +351,7 @@ onMounted(async () => {
       >
         <template v-slot="{ item, active }">
           <dynamic-scroller-item :item="item" :active="active" :data-index="item.id">
-            <div class="flex flex-col gap-6 py-6">
+            <div class="flex flex-col gap-6 py-6 group">
               <!--   人类消息  -->
               <human-message
                 :query="item.query"
@@ -363,7 +369,6 @@ onMounted(async () => {
                 :latency="item.latency"
                 :total_token_count="item.total_token_count"
                 @select-suggested-question="handleSubmitQuestion"
-                message_class="max-w-[calc(100%-65px)]"
               />
             </div>
           </dynamic-scroller-item>
