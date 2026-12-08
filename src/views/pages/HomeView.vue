@@ -300,7 +300,7 @@ onMounted(async () => {
     :style="{ backgroundImage: `url(${AssistantAgentBackground})` }"
   >
     <!-- 中间页面信息 -->
-    <div class="w-[600px] h-full min-h-screen mx-auto">
+    <div class="w-full max-w-[1000px] h-full min-h-screen mx-auto">
       <!-- 历史对话列表 -->
       <div
         v-if="messages.length > 0"
