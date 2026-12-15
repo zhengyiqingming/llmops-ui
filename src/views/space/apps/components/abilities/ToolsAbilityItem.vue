@@ -41,7 +41,9 @@ const computedBuiltinTools = computed(() => {
   if (toolsActivateCategory.value === 'all') return builtin_tools.value
   return builtin_tools.value.filter((item: any) => item.category === toolsActivateCategory.value)
 })
-
+const getBuiltinIcon = (providerName: string) => {
+  return `${apiPrefix}/builtin-tools/${providerName}/icon`
+}
 // 2.定义显示工具设置模态窗
 const handleShowToolInfoModal = async (idx: number) => {
   // 2.1 获取当前选中的工具
@@ -328,7 +330,11 @@ onMounted(() => {
               :size="36"
               shape="square"
               class="rounded flex-shrink-0"
-              :image-url="tool.provider.icon"
+              :image-url="
+                tool.type === 'builtin_tool'
+                  ? getBuiltinIcon(tool.provider.name)
+                  : tool.provider.icon
+              "
             />
             <!-- 名称与描述信息 -->
             <div class="flex flex-col gap-1 h-9">
