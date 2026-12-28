@@ -9,6 +9,13 @@ export const passwordLogin = (email: string, password: string) => {
   })
 }
 
+//账号注册请求
+export const signUp = (email: string, password: string, passwordConfirm: string) => {
+  return post<BaseResponse<any>>(`/auth/sign-up`, {
+    body: { email, password, password_confirm: passwordConfirm },
+  })
+}
+
 //退出登录请求
 export const logout = () => {
   return post<BaseResponse<any>>(`/auth/logout`, {})

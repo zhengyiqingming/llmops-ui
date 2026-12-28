@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { logout, passwordLogin } from '@/services/auth'
+import { logout, passwordLogin, signUp } from '@/services/auth'
 import { Message } from '@arco-design/web-vue'
 
 export const useLogout = () => {
@@ -37,4 +37,22 @@ export const usePasswordLogin = () => {
   }
 
   return { loading, authorization, handlePasswordLogin }
+}
+
+export const useSignUp = () => {
+  // 1.定义hooks所需数据
+  const loading = ref(false)
+
+  // 2.定义账号注册处理器
+  const handleSignUp = async (email: string, password: string, passwordConfirm: string) => {
+    try {
+      loading.value = true
+      const resp = await signUp(email, password, passwordConfirm)
+      return resp
+    } finally {
+      loading.value = false
+    }
+  }
+
+  return { loading, handleSignUp }
 }
