@@ -102,9 +102,10 @@ onMounted(() => {
       <a-avatar
         :size="16"
         shape="square"
+        class="flex-shrink-0"
         :image-url="`${apiPrefix}/language-models/${form?.provider}/icon`"
       />
-      <div class="text-gray-700 text-xs">{{ form?.model }}</div>
+      <div class="text-gray-700 text-xs truncate max-w-[160px]">{{ form?.model }}</div>
       <icon-down />
     </div>
     <template #content>
@@ -132,12 +133,13 @@ onMounted(() => {
                 <a-avatar
                   :size="16"
                   shape="square"
+                  class="flex-shrink-0"
                   :image-url="`${apiPrefix}/language-models/${data.value.split('/')[0]}/icon`"
                 />
                 <a-space :size="4">
-                  <div class="text-xs text-gray-700">{{ data.value.split('/')[0] }}</div>
+                  <div class="text-xs text-gray-700 truncate max-w-[100px]">{{ data.value.split('/')[0] }}</div>
                   <div class="text-xs text-gray-500">·</div>
-                  <div class="text-xs text-gray-700">{{ data.value.split('/')[1] }}</div>
+                  <div class="text-xs text-gray-700 truncate max-w-[240px]">{{ data.value.split('/')[1] }}</div>
                 </a-space>
               </div>
             </template>
@@ -146,9 +148,10 @@ onMounted(() => {
                 <a-avatar
                   :size="16"
                   shape="square"
+                  class="flex-shrink-0"
                   :image-url="`${apiPrefix}/language-models/${data.value.split('/')[0]}/icon`"
                 />
-                <div class="text-xs text-gray-700 py-2">{{ data.label }}</div>
+                <div class="text-xs text-gray-700 py-2 truncate max-w-[380px]">{{ data.label }}</div>
               </div>
             </template>
           </a-select>

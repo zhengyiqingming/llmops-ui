@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type PropType, ref } from 'vue'
+import { computed, type PropType, ref } from 'vue'
 import { QueueEvent } from '@/config'
 
 // 1.定义自定义组件所需数据
@@ -12,6 +12,21 @@ const props = defineProps({
   },
 })
 const visible = ref(false)
+
+// 过滤内容为空的智能体消息（例如仅发起工具调用的轮次），避免运行流程出现空白条目
+const visibleAgentThoughts = computed(() =>
+  props.agent_thoughts.filter(
+    (item) =>
+      [
+        QueueEvent.longTermMemoryRecall,
+        QueueEvent.agentThought,
+        QueueEvent.datasetRetrieval,
+        QueueEvent.agentAction,
+        QueueEvent.agentMessage,
+      ].includes(item.event) &&
+      (item.event !== QueueEvent.agentMessage || (item.thought || '').trim() !== ''),
+  ),
+)
 </script>
 
 <template>
@@ -40,15 +55,7 @@ const visible = ref(false)
     <!-- 底部内容 -->
     <a-collapse class="agent-thought" v-if="visible" destroy-on-hide :bordered="false">
       <a-collapse-item
-        v-for="agent_thought in props.agent_thoughts.filter((item: any) =>
-          [
-            QueueEvent.longTermMemoryRecall,
-            QueueEvent.agentThought,
-            QueueEvent.datasetRetrieval,
-            QueueEvent.agentAction,
-            QueueEvent.agentMessage,
-          ].includes(item.event),
-        )"
+        v-for="agent_thought in visibleAgentThoughts"
         :key="agent_thought.id"
       >
         <template #expand-icon>

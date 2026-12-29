@@ -405,11 +405,18 @@ onMounted(async () => {
         <!-- 工作流容器 -->
         <div class="flex items-center gap-3">
           <!-- 工作流图标 -->
-          <a-avatar :size="40" shape="square" class="rounded-lg" :image-url="workflow.icon" />
+          <a-avatar
+            :size="40"
+            shape="square"
+            class="flex-shrink-0 rounded-lg"
+            :image-url="workflow.icon"
+          >
+            <icon-apps />
+          </a-avatar>
           <!-- 工作流信息 -->
-          <div class="flex flex-col justify-between h-[40px]">
+          <div class="flex flex-col justify-between h-[40px] min-w-0">
             <a-skeleton-line v-if="getWorkflowLoading" :widths="[100]" />
-            <div v-else class="text-gray-700 font-bold">{{ workflow.name }}</div>
+            <div v-else class="max-w-[240px] truncate text-gray-700 font-bold">{{ workflow.name }}</div>
             <div v-if="getWorkflowLoading" class="flex items-center gap-2">
               <a-skeleton-line :widths="[60]" :line-height="18" />
               <a-skeleton-line :widths="[60]" :line-height="18" />

@@ -14,7 +14,7 @@ const props = defineProps<NodeProps>()
       <a-avatar shape="square" :size="24" class="bg-violet-500 rounded-lg flex-shrink-0">
         <icon-storage :size="16" />
       </a-avatar>
-      <div class="text-gray-700 font-semibold">{{ props.data?.title }}</div>
+      <div class="flex-1 min-w-0 truncate text-gray-700 font-semibold">{{ props.data?.title }}</div>
     </div>
     <!-- 输入变量列表 -->
     <div class="flex flex-col items-start bg-gray-100 rounded-lg p-3">
@@ -46,7 +46,7 @@ const props = defineProps<NodeProps>()
             </div>
           </div>
           <!-- 右侧变量引用 -->
-          <div class="flex-1 flex">
+          <div class="flex-1 flex min-w-0">
             <div
               v-if="input.value.type == 'ref'"
               class="bg-white line-clamp-1 break-all text-gray-500 border px-1 py-0.5 rounded"
@@ -72,12 +72,14 @@ const props = defineProps<NodeProps>()
         <div
           v-for="dataset in props.data?.meta?.datasets ?? []"
           :key="dataset.id"
-          class="flex items-center gap-2 text-xs"
+          class="flex items-center gap-2 text-xs min-w-0"
         >
-          <!-- 左侧知识库图标 -->
-          <a-avatar :size="16" shape="square" :image-url="dataset?.icon" />
+          <!-- 左侧知识库图标（固定尺寸，避免窄屏/缩放时被压缩导致图片消失） -->
+          <a-avatar :size="16" shape="square" class="flex-shrink-0" :image-url="dataset?.icon">
+            <icon-storage />
+          </a-avatar>
           <!-- 右侧知识库名称 -->
-          <div class="text-gray-700">{{ dataset?.name }}</div>
+          <div class="text-gray-700 truncate max-w-[180px]">{{ dataset?.name }}</div>
         </div>
         <div v-if="!props.data?.meta?.datasets?.length" class="text-gray-500 text-xs px-0.5">-</div>
       </div>

@@ -67,21 +67,28 @@ watch(
     <!-- 底部工作流列表 -->
     <a-row :gutter="[20, 20]" class="flex-1">
       <!-- 有数据的UI状态 -->
-      <a-col v-for="workflow in workflows" :key="workflow.id" :span="6">
+      <a-col v-for="workflow in workflows" :key="workflow.id" :xs="24" :sm="12" :md="8" :lg="6">
         <a-card hoverable class="cursor-pointer rounded-lg">
           <!-- 顶部工作流名称 -->
           <div class="flex items-center gap-3 mb-3">
-            <!-- 左侧图标 -->
-            <a-avatar :size="40" shape="square" :image-url="workflow.icon" />
+            <!-- 左侧图标（固定尺寸，避免窄屏/缩放时被 flex 压缩导致图片消失） -->
+            <a-avatar
+              :size="40"
+              shape="square"
+              class="flex-shrink-0"
+              :image-url="workflow.icon"
+            >
+              <icon-apps />
+            </a-avatar>
             <!-- 右侧信息 -->
-            <div class="flex flex-1 justify-between">
-              <div class="flex flex-col">
+            <div class="flex flex-1 justify-between min-w-0">
+              <div class="flex flex-col flex-1 min-w-0">
                 <router-link
                   :to="{
                     name: 'space-workflows-detail',
                     params: { workflow_id: workflow.id },
                   }"
-                  class="text-base text-gray-900 font-bold"
+                  class="block truncate text-base text-gray-900 font-bold"
                 >
                   {{ workflow.name }}
                   <icon-check-circle-fill
@@ -89,13 +96,13 @@ watch(
                     class="text-green-700"
                   />
                 </router-link>
-                <div class="text-xs text-gray-500 line-clamp-1">
+                <div class="truncate text-xs text-gray-500">
                   {{ workflow.tool_call_name }} · {{ workflow.node_count }} 节点数
                 </div>
               </div>
               <!-- 操作按钮 -->
               <a-dropdown position="br">
-                <a-button type="text" size="small" class="rounded-lg !text-gray-700">
+                <a-button type="text" size="small" class="flex-shrink-0 rounded-lg !text-gray-700">
                   <template #icon>
                     <icon-more />
                   </template>
@@ -135,7 +142,7 @@ watch(
             <a-avatar :size="18" class="bg-blue-700">
               <icon-user />
             </a-avatar>
-            <div class="text-xs text-gray-400">
+            <div class="text-xs text-gray-400 truncate">
               {{ accountStore.account.name }} · 最近编辑
               {{ moment(workflow.created_at * 1000).format('MM-DD HH:mm') }}
             </div>

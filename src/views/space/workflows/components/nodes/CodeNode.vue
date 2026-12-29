@@ -14,7 +14,7 @@ const props = defineProps<NodeProps>()
       <a-avatar shape="square" :size="24" class="bg-cyan-500 rounded-lg flex-shrink-0">
         <icon-code :size="16" />
       </a-avatar>
-      <div class="text-gray-700 font-semibold">{{ props.data?.title }}</div>
+      <div class="flex-1 min-w-0 truncate text-gray-700 font-semibold">{{ props.data?.title }}</div>
     </div>
     <!-- 输入变量列表 -->
     <div class="flex flex-col items-start bg-gray-100 rounded-lg p-3">
@@ -48,7 +48,7 @@ const props = defineProps<NodeProps>()
             </div>
           </div>
           <!-- 右侧变量引用 -->
-          <div class="flex-1 flex">
+          <div class="flex-1 flex min-w-0">
             <div
               v-if="input.value.type == 'ref'"
               class="bg-white line-clamp-1 break-all text-gray-500 border px-1 py-0.5 rounded"

@@ -14,7 +14,7 @@ const props = defineProps<NodeProps>()
       <a-avatar shape="square" :size="24" class="bg-blue-700 rounded-lg flex-shrink-0">
         <icon-home :size="16" />
       </a-avatar>
-      <div class="text-gray-700 font-semibold">{{ props.data?.title }}</div>
+      <div class="flex-1 min-w-0 truncate text-gray-700 font-semibold">{{ props.data?.title }}</div>
     </div>
     <!-- 底部输入变量列表 -->
     <div class="flex flex-col items-start bg-gray-100 rounded-lg p-3">
