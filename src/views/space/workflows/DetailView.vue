@@ -376,6 +376,11 @@ onViewportChange((viewportTransform) => {
   zoomLevel.value = viewportTransform.zoom
 })
 
+// 调试成功后立即同步调试通过状态，使“更新发布”按钮无需刷新页面即可点击
+const handleDebugSuccess = () => {
+  workflow.value.is_debug_passed = true
+}
+
 // 页面DOM挂载完毕后加载数据
 onMounted(async () => {
   const workflow_id = String(route.params?.workflow_id ?? '')
@@ -713,6 +718,7 @@ onMounted(async () => {
         <debug-modal
           :workflow_id="String(route.params?.workflow_id ?? '')"
           v-model:visible="isDebug"
+          @debug-success="handleDebugSuccess"
         />
         <!-- 节点信息容器 -->
         <start-node-info

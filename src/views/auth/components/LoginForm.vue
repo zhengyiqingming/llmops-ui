@@ -19,6 +19,19 @@ const { loading: providerLoading, redirect_url, handleProvider } = useProvider()
 // 2.定义忘记密码点击事件
 const forgetPassword = () => Message.error('忘记密码请联系管理员')
 
+// 2.1 切换到注册表单时清理上一次的登录错误提示
+const handleShowSignUp = () => {
+  errorMessage.value = ''
+  showSignUp.value = true
+}
+
+// 2.2 从注册表单返回登录时，清理上一次的登录错误提示与密码
+const handleBackToLogin = () => {
+  errorMessage.value = ''
+  loginForm.value.password = ''
+  showSignUp.value = false
+}
+
 // 3.定义github第三方授权认证登录
 const githubLogin = async () => {
   // 3.1 调用处理器获取提供者重定向地址
@@ -51,7 +64,7 @@ const handleSubmit = async ({ errors }: { errors: Record<string, ValidatedError>
 <template>
   <div class="">
     <!-- 注册表单 -->
-    <sign-up-form v-if="showSignUp" @back="showSignUp = false" />
+    <sign-up-form v-if="showSignUp" @back="handleBackToLogin" />
     <!-- 登录表单 -->
     <template v-else>
       <!-- 顶部标题 -->
@@ -105,7 +118,7 @@ const handleSubmit = async ({ errors }: { errors: Record<string, ValidatedError>
           >
             登录
           </a-button>
-          <a-button size="large" long @click="showSignUp = true">注册</a-button>
+          <a-button size="large" long @click="handleShowSignUp">注册</a-button>
           <a-divider>第三方授权</a-divider>
           <a-button :loading="providerLoading" size="large" type="dashed" long @click="githubLogin">
             <template #icon>

@@ -10,7 +10,7 @@ const props = defineProps({
   visible: { type: Boolean, required: true, default: false },
   workflow_id: { type: String, required: true, default: '' },
 })
-const emits = defineEmits(['update:visible'])
+const emits = defineEmits(['update:visible', 'debug-success'])
 const { nodes } = useVueFlow() //当前节点数据
 const form = ref<Record<string, any>>({})
 const nodeResults = ref<Record<string, any>[]>([]) //节点结果
@@ -73,6 +73,11 @@ const onSubmit = async ({ errors }: { errors: Record<string, ValidatedError> | u
   await handleDebugWorkflow(props.workflow_id, form.value, (event_response) => {
     nodeResults.value.push(event_response?.data)
   })
+
+  // 6.5 调试成功（无错误且存在结束节点结果）时通知父组件，使发布按钮立即可用
+  if (!debugWorkflowError.value && outputs.value !== null) {
+    emits('debug-success')
+  }
 }
 
 // 7.监听调试模态窗的显示或隐藏

@@ -87,7 +87,8 @@ watch(
       title: newNode.data.title,
       description: newNode.data.description,
       prompt: newNode.data.prompt,
-      model_config: newNode.data.model_config,
+      // 兼容后端存储字段 language_model_config（Pydantic v2 使用别名 model_config）
+      model_config: newNode.data.model_config ?? newNode.data.language_model_config,
       inputs: cloneInputs.map((input: any) => {
         // 5.1 计算引用的变量值信息
         const ref =
