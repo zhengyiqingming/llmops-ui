@@ -43,11 +43,20 @@ onMounted(async () => {
       <div class="bg-white h-full rounded-lg px-2 py-4 flex flex-col justify-between">
         <!-- 上半部分 -->
         <div class="">
-          <!-- 顶部Logo -->
+          <!-- 顶部Logo / 返回首页 -->
           <router-link
             to="/home"
-            class="block h-9 w-[110px] mb-5 bg-gray-200 hover:bg-gray-300 transition-all rounded-lg"
-          />
+            title="返回首页"
+            class="flex items-center gap-2 h-9 mb-5 px-2 rounded-lg text-gray-700 transition-all hover:text-gray-900 hover:bg-gray-200"
+          >
+            <span
+              class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-[#1677FF] text-[11px] font-bold text-white"
+            >
+              AI
+            </span>
+            <span class="text-sm font-semibold">返回首页</span>
+            <icon-left class="ml-auto text-gray-400" />
+          </router-link>
           <!-- 创建AI应用按钮 -->
           <router-link :to="{ name: 'space-apps-list', query: { create_type: 'app' } }">
             <a-button type="primary" long class="rounded-lg mb-4">
